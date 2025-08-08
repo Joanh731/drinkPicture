@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的图片站</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">
+                <i class="fas fa-images"></i>
+                我的图片站
+            </h1>
+            <nav class="nav">
+                <button class="nav-btn" onclick="showUploadModal()">
+                    <i class="fas fa-upload"></i>
+                    上传图片
+                </button>
+                <button class="nav-btn" onclick="toggleView()">
+                    <i class="fas fa-th" id="view-icon"></i>
+                    <span id="view-text">网格视图</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="container">
+            <!-- 搜索框 -->
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="搜索图片...">
+            </div>
+
+            <!-- 分类标签 -->
+            <div class="categories">
+                <button class="category-btn active" data-category="all">全部</button>
+                <button class="category-btn" data-category="nature">自然</button>
+                <button class="category-btn" data-category="city">城市</button>
+                <button class="category-btn" data-category="people">人物</button>
+                <button class="category-btn" data-category="tech">科技</button>
+                <button class="category-btn" data-category="other">其他</button>
+            </div>
+
+            <!-- 图片网格 -->
+            <div class="gallery" id="gallery">
+                <!-- 示例图片，你可以替换为自己的图片 -->
+                <div class="image-item" data-category="nature">
+                    <img src="https://via.placeholder.com/300x200?text=示例图片1" alt="示例图片1" loading="lazy">
+                    <div class="image-overlay">
+                        <div class="image-info">
+                            <h3>示例图片1</h3>
+                            <p>上传时间: 2025-08-08</p>
+                        </div>
+                        <div class="image-actions">
+                            <button onclick="downloadImage(this)" title="下载">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button onclick="shareImage(this)" title="分享">
+                                <i class="fas fa-share"></i>
+                            </button>
+                            <button onclick="deleteImage(this)" title="删除" class="delete-btn">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="image-item" data-category="city">
+                    <img src="https://via.placeholder.com/300x200?text=示例图片2" alt="示例图片2" loading="lazy">
+                    <div class="image-overlay">
+                        <div class="image-info">
+                            <h3>示例图片2</h3>
+                            <p>上传时间: 2025-08-08</p>
+                        </div>
+                        <div class="image-actions">
+                            <button onclick="downloadImage(this)" title="下载">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button onclick="shareImage(this)" title="分享">
+                                <i class="fas fa-share"></i>
+                            </button>
+                            <button onclick="deleteImage(this)" title="删除" class="delete-btn">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 加载更多按钮 -->
+            <div class="load-more">
+                <button class="load-more-btn" onclick="loadMoreImages()">
+                    <i class="fas fa-plus"></i>
+                    加载更多
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 上传模态框 -->
+    <div class="modal" id="upload-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>上传图片</h2>
+                <button class="close-btn" onclick="hideUploadModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="upload-area" id="upload-area">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>拖拽图片到这里或点击选择文件</p>
+                    <input type="file" id="file-input" accept="image/*" multiple>
+                </div>
+                <div class="upload-form">
+                    <div class="form-group">
+                        <label for="image-title">图片标题:</label>
+                        <input type="text" id="image-title" placeholder="输入图片标题...">
+                    </div>
+                    <div class="form-group">
+                        <label for="image-category">分类:</label>
+                        <select id="image-category">
+                            <option value="other">其他</option>
+                            <option value="nature">自然</option>
+                            <option value="city">城市</option>
+                            <option value="people">人物</option>
+                            <option value="tech">科技</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideUploadModal()">取消</button>
+                <button class="btn btn-primary" onclick="uploadImages()">上传</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div class="modal" id="preview-modal">
+        <div class="modal-content preview-content">
+            <button class="close-btn" onclick="hidePreviewModal()">
+                <i class="fas fa-times"></i>
+            </button>
+            <img id="preview-image" src="" alt="">
+            <div class="preview-info">
+                <h3 id="preview-title"></h3>
+                <p id="preview-date"></p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 我的图片站. 基于 GitHub Pages 构建</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>

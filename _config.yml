@@ -1,0 +1,34 @@
+# GitHub Pages 配置
+title: 我的图片站
+description: 基于GitHub Pages的静态图片站
+author: 
+  name: 你的名字
+  email: your.email@example.com
+
+# GitHub Pages 设置
+plugins:
+  - jekyll-sitemap
+  - jekyll-feed
+
+# 排除文件
+exclude:
+  - README.md
+  - LICENSE
+  - .gitignore
+
+# 网站设置
+baseurl: ""
+url: "https://yourusername.github.io"
+
+# 允许的图片格式
+image_formats:
+  - jpg
+  - jpeg
+  - png
+  - gif
+  - webp
+  - svg
+
+# SEO设置
+lang: zh-CN
+timezone: Asia/Shanghai
