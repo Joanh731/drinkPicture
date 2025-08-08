@@ -1,0 +1,57 @@
+{
+  "demo_images": [
+    {
+      "id": 1,
+      "title": "美丽的日落",
+      "category": "nature",
+      "description": "夕阳西下时的美丽景色",
+      "tags": ["日落", "风景", "自然"]
+    },
+    {
+      "id": 2,
+      "title": "现代城市建筑",
+      "category": "city",
+      "description": "都市的现代化建筑群",
+      "tags": ["建筑", "城市", "现代"]
+    },
+    {
+      "id": 3,
+      "title": "科技感界面",
+      "category": "tech",
+      "description": "未来感十足的用户界面设计",
+      "tags": ["科技", "设计", "界面"]
+    }
+  ],
+  "categories": [
+    {
+      "id": "all",
+      "name": "全部",
+      "description": "显示所有图片"
+    },
+    {
+      "id": "nature",
+      "name": "自然",
+      "description": "自然风光和户外景色"
+    },
+    {
+      "id": "city",
+      "name": "城市",
+      "description": "城市建筑和都市生活"
+    },
+    {
+      "id": "people",
+      "name": "人物",
+      "description": "人物摄影和肖像"
+    },
+    {
+      "id": "tech",
+      "name": "科技",
+      "description": "科技产品和数字设计"
+    },
+    {
+      "id": "other",
+      "name": "其他",
+      "description": "其他类型的图片"
+    }
+  ]
+}
