@@ -17,8 +17,8 @@ exclude:
   - .gitignore
 
 # 网站设置
-baseurl: ""
-url: "https://yourusername.github.io"
+baseurl: "/drinkPicture"
+url: "https://Joanh731.github.io"
 
 # 允许的图片格式
 image_formats:

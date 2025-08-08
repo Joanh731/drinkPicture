@@ -26,7 +26,7 @@ git push origin main
 
 echo.
 echo ✅ 部署完成！
-echo 🔗 请访问: https://yourusername.github.io/your-repo-name
+echo 🔗 请访问: https://Joanh731.github.io/drinkPicture
 echo 📝 记得在GitHub仓库设置中启用Pages功能
 echo.
 
