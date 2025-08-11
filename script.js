@@ -9,8 +9,22 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function initializeApp() {
+    initGitHubConfig();
     setupEventListeners();
     loadImages();
+    
+    // 添加GitHub配置按钮
+    addGitHubConfigButton();
+}
+
+// 添加GitHub配置按钮
+function addGitHubConfigButton() {
+    const nav = document.querySelector('.nav');
+    const configBtn = document.createElement('button');
+    configBtn.className = 'nav-btn';
+    configBtn.innerHTML = '<i class="fab fa-github"></i> GitHub设置';
+    configBtn.onclick = showGitHubConfigModal;
+    nav.appendChild(configBtn);
 }
 
 // 设置事件监听器
@@ -53,8 +67,82 @@ function setupEventListeners() {
     document.addEventListener('keydown', handleKeyboard);
 }
 
-// 加载图片（从localStorage或示例数据）
-function loadImages() {
+// 从GitHub加载图片列表
+async function loadImagesFromGitHub() {
+    if (!githubConfig.owner || !githubConfig.repo) {
+        return null;
+    }
+    
+    try {
+        // 获取images目录下的所有文件
+        const response = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/images`, {
+            headers: githubConfig.token ? {
+                'Authorization': `token ${githubConfig.token}`
+            } : {}
+        });
+        
+        if (!response.ok) {
+            if (response.status === 404) {
+                // 目录不存在，可能是首次使用
+                return [];
+            }
+            throw new Error(`获取图片列表失败: ${response.statusText}`);
+        }
+        
+        const files = await response.json();
+        
+        // 过滤出图片文件
+        const imageFiles = files.filter(file => 
+            file.type === 'file' && 
+            /\.(jpe?g|png|gif|webp|svg)$/i.test(file.name)
+        );
+        
+        // 转换为图片对象
+        return imageFiles.map(file => {
+            // 从文件名中提取信息
+            const nameParts = file.name.split('-');
+            const timestamp = nameParts[0];
+            const titleWithExt = nameParts.slice(1).join('-');
+            const title = titleWithExt.replace(/\.[^/.]+$/, '').replace(/-/g, ' ');
+            
+            // 根据文件扩展名猜测分类
+            let category = 'other';
+            if (titleWithExt.includes('nature') || titleWithExt.includes('landscape')) {
+                category = 'nature';
+            } else if (titleWithExt.includes('city') || titleWithExt.includes('urban')) {
+                category = 'city';
+            } else if (titleWithExt.includes('people') || titleWithExt.includes('portrait')) {
+                category = 'people';
+            } else if (titleWithExt.includes('tech') || titleWithExt.includes('technology')) {
+                category = 'tech';
+            }
+            
+            // 创建日期（从时间戳或使用文件创建日期）
+            const date = timestamp ? new Date(parseInt(timestamp)).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+            
+            return {
+                id: Date.now() + Math.random(),
+                src: file.download_url,
+                title: title || file.name,
+                category: category,
+                date: date,
+                alt: title || file.name,
+                github: {
+                    path: file.path,
+                    sha: file.sha
+                }
+            };
+        });
+    } catch (error) {
+        console.error('从GitHub加载图片失败:', error);
+        showNotification(`从GitHub加载图片失败: ${error.message}`, 'error');
+        return null;
+    }
+}
+
+// 加载图片（从GitHub、localStorage或示例数据）
+async function loadImages() {
+    // 先尝试从localStorage加载
     const savedImages = localStorage.getItem('gallery-images');
     if (savedImages) {
         images = JSON.parse(savedImages);
@@ -79,6 +167,41 @@ function loadImages() {
             }
         ];
     }
+    
+    // 如果配置了GitHub，尝试从GitHub加载
+    if (githubConfig.owner && githubConfig.repo) {
+        try {
+            const githubImages = await loadImagesFromGitHub();
+            if (githubImages && githubImages.length > 0) {
+                // 合并GitHub图片和本地图片，去重
+                const existingIds = new Set(images.map(img => img.id));
+                const existingPaths = new Set();
+                
+                // 收集已有的GitHub路径
+                images.forEach(img => {
+                    if (img.github && img.github.path) {
+                        existingPaths.add(img.github.path);
+                    }
+                });
+                
+                // 添加新的GitHub图片
+                githubImages.forEach(img => {
+                    if (!existingPaths.has(img.github.path)) {
+                        images.push(img);
+                    }
+                });
+                
+                // 按日期排序
+                images.sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                // 保存合并后的图片
+                saveImages();
+            }
+        } catch (error) {
+            console.error('加载GitHub图片时出错:', error);
+        }
+    }
+    
     renderImages();
 }
 
@@ -305,8 +428,142 @@ function resetUploadArea() {
     uploadArea.addEventListener('click', () => fileInput.click());
 }
 
+// GitHub 仓库配置
+const githubConfig = {
+    owner: '', // 用户名
+    repo: '', // 仓库名
+    branch: 'main', // 分支名
+    token: '' // GitHub 个人访问令牌
+};
+
+// 初始化 GitHub 配置
+function initGitHubConfig() {
+    const savedConfig = localStorage.getItem('github-config');
+    if (savedConfig) {
+        Object.assign(githubConfig, JSON.parse(savedConfig));
+    }
+}
+
+// 保存 GitHub 配置
+function saveGitHubConfig() {
+    localStorage.setItem('github-config', JSON.stringify(githubConfig));
+}
+
+// 显示 GitHub 配置模态框
+function showGitHubConfigModal() {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.id = 'github-config-modal';
+    
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>GitHub 仓库配置</h2>
+                <button class="close-btn" onclick="document.getElementById('github-config-modal').remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="github-owner">用户名:</label>
+                    <input type="text" id="github-owner" value="${githubConfig.owner}" placeholder="输入GitHub用户名...">
+                </div>
+                <div class="form-group">
+                    <label for="github-repo">仓库名:</label>
+                    <input type="text" id="github-repo" value="${githubConfig.repo}" placeholder="输入仓库名...">
+                </div>
+                <div class="form-group">
+                    <label for="github-branch">分支名:</label>
+                    <input type="text" id="github-branch" value="${githubConfig.branch}" placeholder="输入分支名...">
+                </div>
+                <div class="form-group">
+                    <label for="github-token">访问令牌:</label>
+                    <input type="password" id="github-token" value="${githubConfig.token}" placeholder="输入GitHub个人访问令牌...">
+                    <small>需要有repo权限的个人访问令牌。<a href="https://github.com/settings/tokens" target="_blank">创建令牌</a></small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="document.getElementById('github-config-modal').remove()">取消</button>
+                <button class="btn btn-primary" onclick="saveGitHubSettings()">保存</button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    modal.classList.add('show');
+}
+
+// 保存 GitHub 设置
+function saveGitHubSettings() {
+    githubConfig.owner = document.getElementById('github-owner').value.trim();
+    githubConfig.repo = document.getElementById('github-repo').value.trim();
+    githubConfig.branch = document.getElementById('github-branch').value.trim();
+    githubConfig.token = document.getElementById('github-token').value.trim();
+    
+    saveGitHubConfig();
+    document.getElementById('github-config-modal').remove();
+    showNotification('GitHub 配置已保存', 'success');
+}
+
+// 上传图片到 GitHub
+async function uploadToGitHub(file, title, category) {
+    if (!githubConfig.owner || !githubConfig.repo || !githubConfig.token) {
+        showNotification('请先配置 GitHub 仓库信息', 'error');
+        showGitHubConfigModal();
+        return null;
+    }
+    
+    try {
+        // 生成唯一文件名
+        const timestamp = Date.now();
+        const fileExtension = file.name.split('.').pop();
+        const fileName = `images/${timestamp}-${title.replace(/[^a-z0-9]/gi, '-').toLowerCase()}.${fileExtension}`;
+        
+        // 将文件转换为 base64
+        const reader = new FileReader();
+        const fileContent = await new Promise((resolve) => {
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsArrayBuffer(file);
+        });
+        
+        // 转换为 base64
+        const base64Content = btoa(String.fromCharCode(...new Uint8Array(fileContent)));
+        
+        // 上传到 GitHub
+        const response = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/${fileName}`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `token ${githubConfig.token}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: `上传图片: ${title}`,
+                content: base64Content,
+                branch: githubConfig.branch
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`上传失败: ${response.statusText}`);
+        }
+        
+        const data = await response.json();
+        
+        // 返回图片的 URL
+        return {
+            url: `https://raw.githubusercontent.com/${githubConfig.owner}/${githubConfig.repo}/${githubConfig.branch}/${fileName}`,
+            path: fileName,
+            sha: data.content.sha
+        };
+    } catch (error) {
+        console.error('上传到 GitHub 失败:', error);
+        showNotification(`上传失败: ${error.message}`, 'error');
+        return null;
+    }
+}
+
 // 上传图片
-function uploadImages() {
+async function uploadImages() {
     const fileInput = document.getElementById('file-input');
     const title = document.getElementById('image-title').value.trim();
     const category = document.getElementById('image-category').value;
@@ -327,26 +584,36 @@ function uploadImages() {
     uploadBtn.innerHTML = '<span class="loading"></span> 上传中...';
     uploadBtn.disabled = true;
     
-    // 模拟上传过程（在实际应用中，这里应该是发送到服务器的代码）
-    setTimeout(() => {
-        Array.from(fileInput.files).forEach((file, index) => {
-            const reader = new FileReader();
-            reader.onload = function(e) {
+    try {
+        for (let i = 0; i < fileInput.files.length; i++) {
+            const file = fileInput.files[i];
+            const fileTitle = title + (i > 0 ? ` (${i + 1})` : '');
+            
+            // 上传到 GitHub
+            const githubResult = await uploadToGitHub(file, fileTitle, category);
+            
+            if (githubResult) {
+                // 创建新图片对象
                 const newImage = {
-                    id: Date.now() + index,
-                    src: e.target.result,
-                    title: title + (index > 0 ? ` (${index + 1})` : ''),
+                    id: Date.now() + i,
+                    src: githubResult.url,
+                    title: fileTitle,
                     category: category,
                     date: new Date().toISOString().split('T')[0],
-                    alt: title
+                    alt: fileTitle,
+                    github: {
+                        path: githubResult.path,
+                        sha: githubResult.sha
+                    }
                 };
                 
                 images.unshift(newImage);
-                saveImages();
-                renderImages();
-            };
-            reader.readAsDataURL(file);
-        });
+            }
+        }
+        
+        // 保存图片数据
+        saveImages();
+        renderImages();
         
         // 重置按钮状态
         uploadBtn.innerHTML = originalText;
@@ -354,7 +621,12 @@ function uploadImages() {
         
         hideUploadModal();
         showNotification('图片上传成功！', 'success');
-    }, 1500);
+    } catch (error) {
+        console.error('上传过程中出错:', error);
+        uploadBtn.innerHTML = originalText;
+        uploadBtn.disabled = false;
+        showNotification(`上传失败: ${error.message}`, 'error');
+    }
 }
 
 // 下载图片
@@ -392,14 +664,71 @@ function shareImage(imageId) {
     }
 }
 
-// 删除图片
-function deleteImage(imageId) {
-    if (confirm('确定要删除这张图片吗？此操作不可撤销。')) {
-        images = images.filter(img => img.id !== imageId);
-        saveImages();
-        renderImages();
-        showNotification('图片已删除', 'success');
+// 从GitHub删除图片
+async function deleteFromGitHub(image) {
+    if (!githubConfig.owner || !githubConfig.repo || !githubConfig.token) {
+        showNotification('请先配置 GitHub 仓库信息', 'error');
+        showGitHubConfigModal();
+        return false;
     }
+    
+    if (!image.github || !image.github.path || !image.github.sha) {
+        // 本地图片，不需要从GitHub删除
+        return true;
+    }
+    
+    try {
+        const response = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/${image.github.path}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `token ${githubConfig.token}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                message: `删除图片: ${image.title}`,
+                sha: image.github.sha,
+                branch: githubConfig.branch
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`删除失败: ${response.statusText}`);
+        }
+        
+        return true;
+    } catch (error) {
+        console.error('从 GitHub 删除失败:', error);
+        showNotification(`删除失败: ${error.message}`, 'error');
+        return false;
+    }
+}
+
+// 删除图片
+async function deleteImage(imageId) {
+    if (confirm('确定要删除这张图片吗？此操作不可撤销。')) {
+        const image = images.find(img => img.id === imageId);
+        
+        if (image) {
+            // 显示删除中状态
+            showNotification('正在删除图片...', 'info');
+            
+            // 如果是GitHub图片，先从GitHub删除
+            if (image.github) {
+                const deleted = await deleteFromGitHub(image);
+                if (!deleted) {
+                    return; // 删除失败，不继续
+                }
+            }
+            
+            // 从本地删除
+            images = images.filter(img => img.id !== imageId);
+            saveImages();
+            renderImages();
+            
+            showNotification('图片已删除', 'success');
+        }
+    }
+}
 }
 
 // 加载更多图片（示例功能）
@@ -425,66 +754,76 @@ function saveImages() {
     localStorage.setItem('gallery-images', JSON.stringify(images));
 }
 
+// 获取通知图标
+function getNotificationIcon(type) {
+    switch(type) {
+        case 'success': return 'fa-check-circle';
+        case 'error': return 'fa-exclamation-circle';
+        case 'warning': return 'fa-exclamation-triangle';
+        case 'info':
+        default: return 'fa-info-circle';
+    }
+}
+
 // 显示通知
 function showNotification(message, type = 'info') {
-    // 创建通知元素
+    // 检查是否已存在通知容器
+    let notificationContainer = document.querySelector('.notification-container');
+    
+    if (!notificationContainer) {
+        notificationContainer = document.createElement('div');
+        notificationContainer.className = 'notification-container';
+        notificationContainer.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 3000;';
+        document.body.appendChild(notificationContainer);
+    }
+    
+    // 创建新通知
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
+    notification.style.cssText = 'background: white; border-radius: 8px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); margin-bottom: 10px; transform: translateX(400px); transition: all 0.3s ease; min-width: 300px;';
+    
     notification.innerHTML = `
-        <div class="notification-content">
+        <div class="notification-content" style="padding: 15px 20px; display: flex; align-items: center; gap: 10px;">
             <i class="fas ${getNotificationIcon(type)}"></i>
             <span>${message}</span>
+            <button class="close-notification" style="margin-left: auto; background: none; border: none; cursor: pointer;">
+                <i class="fas fa-times"></i>
+            </button>
         </div>
     `;
     
-    // 添加样式（如果不存在）
-    if (!document.getElementById('notification-styles')) {
-        const styles = document.createElement('style');
-        styles.id = 'notification-styles';
-        styles.textContent = `
-            .notification {
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                background: white;
-                border-radius: 8px;
-                box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-                z-index: 3000;
-                transform: translateX(400px);
-                transition: all 0.3s ease;
-                min-width: 300px;
-            }
-            .notification.show {
-                transform: translateX(0);
-            }
-            .notification-content {
-                padding: 15px 20px;
-                display: flex;
-                align-items: center;
-                gap: 10px;
-            }
-            .notification-success { border-left: 4px solid #27ae60; }
-            .notification-error { border-left: 4px solid #e74c3c; }
-            .notification-info { border-left: 4px solid #3498db; }
-            .notification-warning { border-left: 4px solid #f39c12; }
-        `;
-        document.head.appendChild(styles);
-    }
+    // 添加样式
+    if (type === 'success') notification.style.borderLeft = '4px solid #27ae60';
+    if (type === 'error') notification.style.borderLeft = '4px solid #e74c3c';
+    if (type === 'info') notification.style.borderLeft = '4px solid #3498db';
+    if (type === 'warning') notification.style.borderLeft = '4px solid #f39c12';
     
-    document.body.appendChild(notification);
+    // 添加到容器
+    notificationContainer.appendChild(notification);
     
-    // 显示动画
-    setTimeout(() => notification.classList.add('show'), 100);
-    
-    // 自动隐藏
-    setTimeout(() => {
-        notification.classList.remove('show');
+    // 添加关闭按钮事件
+    const closeBtn = notification.querySelector('.close-notification');
+    closeBtn.addEventListener('click', () => {
+        notification.style.transform = 'translateX(400px)';
         setTimeout(() => {
             if (notification.parentNode) {
                 notification.parentNode.removeChild(notification);
             }
         }, 300);
-    }, 3000);
+    });
+    
+    // 显示动画
+    setTimeout(() => notification.style.transform = 'translateX(0)', 10);
+    
+    // 自动隐藏
+    setTimeout(() => {
+        notification.style.transform = 'translateX(400px)';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 5000);
 }
 
 // 获取通知图标

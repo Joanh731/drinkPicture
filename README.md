@@ -1,6 +1,6 @@
 # 我的图片站 📸
 
-一个基于GitHub Pages的现代化静态图片站，具有响应式设计和丰富的功能。
+一个基于GitHub Pages的现代化静态图片站，具有响应式设计和丰富的功能。使用GitHub作为图片存储仓库，实现图片的上传、展示和管理。
 
 ## ✨ 功能特色
 
@@ -10,11 +10,17 @@
 - 流畅的动画效果
 
 ### 🖼️ 图片管理
-- 拖拽上传图片
+- 拖拽上传图片到GitHub仓库
 - 图片分类和标签
 - 搜索和筛选功能
 - 图片预览和下载
 - 网格/列表视图切换
+
+### 🔄 GitHub集成
+- 使用GitHub作为图片存储仓库
+- 自动从GitHub加载图片
+- 支持上传图片到GitHub
+- 支持从GitHub删除图片
 
 ### 🎨 用户界面
 - 现代化的Material Design风格
@@ -36,14 +42,30 @@ git clone https://github.com/yourusername/your-image-gallery.git
 cd your-image-gallery
 ```
 
-### 2. 部署到GitHub Pages
+### 2. 配置GitHub仓库
+
+1. 创建一个GitHub仓库用于存储图片
+2. 生成GitHub个人访问令牌（Personal Access Token）
+   - 访问 [GitHub Token Settings](https://github.com/settings/tokens)
+   - 点击 "Generate new token"
+   - 勾选 "repo" 权限
+   - 生成并复制令牌
+3. 在网站中点击 "GitHub设置" 按钮
+4. 填写以下信息：
+   - 用户名：你的GitHub用户名
+   - 仓库名：你创建的仓库名
+   - 分支名：通常是 "main"
+   - 访问令牌：粘贴你生成的个人访问令牌
+5. 点击保存
+
+### 3. 部署到GitHub Pages
 
 1. 将代码推送到GitHub仓库
 2. 在仓库设置中启用GitHub Pages
 3. 选择`main`分支作为源
 4. 访问 `https://yourusername.github.io/your-repo-name`
 
-### 3. 本地预览
+### 4. 本地预览
 
 直接在浏览器中打开`index.html`文件，或使用本地服务器：
 
