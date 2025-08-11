@@ -13,8 +13,35 @@ function initializeApp() {
     setupEventListeners();
     loadImages();
     
-    // 添加GitHub配置按钮
-    addGitHubConfigButton();
+    // 不再需要添加GitHub配置按钮，因为已经在HTML中添加了
+    // addGitHubConfigButton();
+    
+    // 直接绑定上传按钮事件
+    bindUploadButtonEvent();
+    
+    // 检查控制台是否正常工作
+    console.log('应用初始化完成');
+}
+
+// 绑定上传按钮事件
+function bindUploadButtonEvent() {
+    const uploadButton = document.getElementById('upload-button');
+    if (uploadButton) {
+        console.log('上传按钮已找到，绑定事件');
+        // 移除可能存在的旧事件监听器
+        uploadButton.removeEventListener('click', handleUploadButtonClick);
+        // 添加新的事件监听器
+        uploadButton.addEventListener('click', handleUploadButtonClick);
+    } else {
+        console.error('上传按钮未找到');
+    }
+}
+
+// 上传按钮点击处理函数
+function handleUploadButtonClick(e) {
+    e.preventDefault();
+    console.log('上传按钮被点击');
+    uploadImages();
 }
 
 // 添加GitHub配置按钮
@@ -31,7 +58,9 @@ function addGitHubConfigButton() {
 function setupEventListeners() {
     // 搜索功能
     const searchInput = document.getElementById('search-input');
-    searchInput.addEventListener('input', debounce(handleSearch, 300));
+    if (searchInput) {
+        searchInput.addEventListener('input', debounce(handleSearch, 300));
+    }
 
     // 分类筛选
     const categoryBtns = document.querySelectorAll('.category-btn');
@@ -40,16 +69,8 @@ function setupEventListeners() {
     });
 
     // 上传区域拖拽功能
-    const uploadArea = document.getElementById('upload-area');
-    const fileInput = document.getElementById('file-input');
-
-    uploadArea.addEventListener('click', () => fileInput.click());
-    uploadArea.addEventListener('dragover', handleDragOver);
-    uploadArea.addEventListener('dragleave', handleDragLeave);
-    uploadArea.addEventListener('drop', handleDrop);
-
-    fileInput.addEventListener('change', handleFileSelect);
-
+    setupUploadAreaEvents();
+    
     // 模态框点击外部关闭
     const modals = document.querySelectorAll('.modal');
     modals.forEach(modal => {
@@ -65,6 +86,35 @@ function setupEventListeners() {
 
     // 键盘快捷键
     document.addEventListener('keydown', handleKeyboard);
+}
+
+// 设置上传区域事件
+function setupUploadAreaEvents() {
+    const uploadArea = document.getElementById('upload-area');
+    const fileInput = document.getElementById('file-input');
+    
+    if (uploadArea && fileInput) {
+        console.log('设置上传区域事件');
+        // 移除可能存在的旧事件
+        const newFileInput = fileInput.cloneNode(true);
+        fileInput.parentNode.replaceChild(newFileInput, fileInput);
+        
+        // 添加新事件
+        uploadArea.addEventListener('click', () => {
+            console.log('上传区域被点击');
+            document.getElementById('file-input').click();
+        });
+        uploadArea.addEventListener('dragover', handleDragOver);
+        uploadArea.addEventListener('dragleave', handleDragLeave);
+        uploadArea.addEventListener('drop', handleDrop);
+        
+        newFileInput.addEventListener('change', (e) => {
+            console.log('文件选择事件触发');
+            handleFileSelect(e);
+        });
+    } else {
+        console.error('上传区域或文件输入框未找到');
+    }
 }
 
 // 从GitHub加载图片列表
@@ -330,13 +380,34 @@ function toggleView() {
 
 // 显示上传模态框
 function showUploadModal() {
+    console.log('显示上传模态框');
     const modal = document.getElementById('upload-modal');
     modal.classList.add('show');
     
     // 重置表单
     document.getElementById('image-title').value = '';
     document.getElementById('image-category').value = 'other';
-    document.getElementById('file-input').value = '';
+    
+    // 重置上传区域
+    const uploadArea = document.getElementById('upload-area');
+    if (uploadArea) {
+        uploadArea.innerHTML = `
+            <i class="fas fa-cloud-upload-alt"></i>
+            <p>拖拽图片到这里或点击选择文件</p>
+            <input type="file" id="file-input" accept="image/*" multiple>
+        `;
+        
+        // 设置上传区域事件
+        setupUploadAreaEvents();
+    }
+    
+    // 确保上传按钮可点击
+    const uploadButton = document.getElementById('upload-button');
+    if (uploadButton) {
+        uploadButton.disabled = false;
+        uploadButton.innerHTML = '上传';
+        console.log('上传按钮已重置');
+    }
 }
 
 // 隐藏上传模态框
@@ -422,10 +493,9 @@ function resetUploadArea() {
         <input type="file" id="file-input" accept="image/*" multiple>
     `;
     
-    // 重新绑定事件
-    const fileInput = document.getElementById('file-input');
-    fileInput.addEventListener('change', handleFileSelect);
-    uploadArea.addEventListener('click', () => fileInput.click());
+    // 重新设置上传区域的所有事件
+    setupUploadAreaEvents();
+    console.log('上传区域已重置');
 }
 
 // GitHub 仓库配置
@@ -481,6 +551,14 @@ function showGitHubConfigModal() {
                     <input type="password" id="github-token" value="${githubConfig.token}" placeholder="输入GitHub个人访问令牌...">
                     <small>需要有repo权限的个人访问令牌。<a href="https://github.com/settings/tokens" target="_blank">创建令牌</a></small>
                 </div>
+                <div class="form-info">
+                    <p><i class="fas fa-info-circle"></i> 注意：</p>
+                    <ul>
+                        <li>仓库可以是公开(public)或私有(private)的</li>
+                        <li>确保仓库中存在<code>images</code>目录</li>
+                        <li>访问令牌需要有<code>repo</code>权限</li>
+                    </ul>
+                </div>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="document.getElementById('github-config-modal').remove()">取消</button>
@@ -494,15 +572,89 @@ function showGitHubConfigModal() {
 }
 
 // 保存 GitHub 设置
-function saveGitHubSettings() {
+async function saveGitHubSettings() {
     githubConfig.owner = document.getElementById('github-owner').value.trim();
     githubConfig.repo = document.getElementById('github-repo').value.trim();
     githubConfig.branch = document.getElementById('github-branch').value.trim();
     githubConfig.token = document.getElementById('github-token').value.trim();
     
+    if (githubConfig.owner && githubConfig.repo && githubConfig.token) {
+        // 保存配置前检查仓库和images目录
+        const checkResult = await checkAndCreateImagesDir();
+        if (!checkResult.success) {
+            showNotification(`GitHub配置错误: ${checkResult.message}`, 'error');
+            return;
+        }
+    }
+    
     saveGitHubConfig();
     document.getElementById('github-config-modal').remove();
     showNotification('GitHub 配置已保存', 'success');
+}
+
+// 检查并创建images目录
+async function checkAndCreateImagesDir() {
+    try {
+        if (!githubConfig.owner || !githubConfig.repo || !githubConfig.token) {
+            return { success: false, message: '请先完成GitHub配置' };
+        }
+        
+        // 检查仓库是否存在
+        const repoResponse = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}`, {
+            headers: {
+                'Authorization': `token ${githubConfig.token}`
+            }
+        });
+        
+        if (!repoResponse.ok) {
+            if (repoResponse.status === 404) {
+                return { success: false, message: '仓库不存在，请检查用户名和仓库名' };
+            } else if (repoResponse.status === 401) {
+                return { success: false, message: '访问令牌无效或已过期' };
+            } else {
+                return { success: false, message: `检查仓库失败: ${repoResponse.statusText}` };
+            }
+        }
+        
+        // 检查images目录是否存在
+        const dirResponse = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/images`, {
+            headers: {
+                'Authorization': `token ${githubConfig.token}`
+            }
+        });
+        
+        if (dirResponse.ok) {
+            return { success: true, message: 'images目录已存在' };
+        }
+        
+        if (dirResponse.status !== 404) {
+            return { success: false, message: `检查images目录失败: ${dirResponse.statusText}` };
+        }
+        
+        // 创建images目录（通过创建.gitkeep文件）
+        const createResponse = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/images/.gitkeep`, {
+            method: 'PUT',
+            headers: {
+                'Authorization': `token ${githubConfig.token}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                message: '创建images目录',
+                content: 'IyBUaGlzIGZpbGUgaXMgdXNlZCB0byBtYWludGFpbiB0aGUgaW1hZ2VzIGRpcmVjdG9yeQo=', // Base64 for a comment
+                branch: githubConfig.branch
+            })
+        });
+        
+        if (!createResponse.ok) {
+            const errorData = await createResponse.json().catch(() => ({}));
+            return { success: false, message: `创建images目录失败: ${errorData.message || createResponse.statusText}` };
+        }
+        
+        return { success: true, message: 'images目录已创建' };
+    } catch (error) {
+        console.error('检查GitHub仓库出错:', error);
+        return { success: false, message: `检查出错: ${error.message}` };
+    }
 }
 
 // 上传图片到 GitHub
@@ -529,6 +681,8 @@ async function uploadToGitHub(file, title, category) {
         // 转换为 base64
         const base64Content = btoa(String.fromCharCode(...new Uint8Array(fileContent)));
         
+        console.log(`正在上传到 GitHub: ${githubConfig.owner}/${githubConfig.repo}/${fileName}`);
+        
         // 上传到 GitHub
         const response = await fetch(`https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/${fileName}`, {
             method: 'PUT',
@@ -544,7 +698,16 @@ async function uploadToGitHub(file, title, category) {
         });
         
         if (!response.ok) {
-            throw new Error(`上传失败: ${response.statusText}`);
+            const errorData = await response.json().catch(() => ({}));
+            const errorMessage = errorData.message || response.statusText;
+            
+            if (response.status === 404) {
+                throw new Error(`仓库或路径不存在，请确认仓库名称正确且存在images目录 (${errorMessage})`);
+            } else if (response.status === 401) {
+                throw new Error(`访问令牌无效或已过期 (${errorMessage})`);
+            } else {
+                throw new Error(`上传失败: ${errorMessage}`);
+            }
         }
         
         const data = await response.json();
@@ -564,9 +727,14 @@ async function uploadToGitHub(file, title, category) {
 
 // 上传图片
 async function uploadImages() {
+    console.log('uploadImages函数被调用');
     const fileInput = document.getElementById('file-input');
     const title = document.getElementById('image-title').value.trim();
     const category = document.getElementById('image-category').value;
+    
+    console.log('文件数量:', fileInput.files.length);
+    console.log('标题:', title);
+    console.log('分类:', category);
     
     if (fileInput.files.length === 0) {
         showNotification('请选择要上传的图片', 'error');
@@ -579,53 +747,111 @@ async function uploadImages() {
     }
     
     // 显示上传按钮的加载状态
-    const uploadBtn = document.querySelector('.btn-primary');
+    const uploadBtn = document.getElementById('upload-button');
+    if (!uploadBtn) {
+        console.error('找不到上传按钮');
+        showNotification('系统错误，请刷新页面重试', 'error');
+        return;
+    }
+    
     const originalText = uploadBtn.innerHTML;
     uploadBtn.innerHTML = '<span class="loading"></span> 上传中...';
     uploadBtn.disabled = true;
+    console.log('上传按钮状态已更新');
     
     try {
-        for (let i = 0; i < fileInput.files.length; i++) {
-            const file = fileInput.files[i];
-            const fileTitle = title + (i > 0 ? ` (${i + 1})` : '');
-            
-            // 上传到 GitHub
-            const githubResult = await uploadToGitHub(file, fileTitle, category);
-            
-            if (githubResult) {
+        console.log('开始上传图片处理');
+        
+        // 如果没有配置GitHub，则使用本地存储模式
+        if (!githubConfig.owner || !githubConfig.repo || !githubConfig.token) {
+            console.log('未配置GitHub，使用本地存储模式');
+            for (let i = 0; i < fileInput.files.length; i++) {
+                const file = fileInput.files[i];
+                const fileTitle = title + (i > 0 ? ` (${i + 1})` : '');
+                
+                console.log(`处理第${i+1}个文件: ${file.name}`);
+                
+                // 读取文件为DataURL
+                const reader = new FileReader();
+                const imageDataUrl = await new Promise((resolve) => {
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+                
                 // 创建新图片对象
                 const newImage = {
                     id: Date.now() + i,
-                    src: githubResult.url,
+                    src: imageDataUrl,
                     title: fileTitle,
                     category: category,
                     date: new Date().toISOString().split('T')[0],
-                    alt: fileTitle,
-                    github: {
-                        path: githubResult.path,
-                        sha: githubResult.sha
-                    }
+                    alt: fileTitle
                 };
                 
                 images.unshift(newImage);
+                console.log(`图片${i+1}上传成功（本地模式）`);
             }
+            
+            // 保存图片数据
+            saveImages();
+            renderImages();
+            
+            // 隐藏上传模态框
+            hideUploadModal();
+            showNotification('图片上传成功！', 'success');
+        } else {
+            // GitHub模式
+            for (let i = 0; i < fileInput.files.length; i++) {
+                const file = fileInput.files[i];
+                const fileTitle = title + (i > 0 ? ` (${i + 1})` : '');
+                
+                console.log(`处理第${i+1}个文件: ${file.name}`);
+                
+                // 上传到 GitHub
+                const githubResult = await uploadToGitHub(file, fileTitle, category);
+                
+                if (githubResult) {
+                    console.log('上传成功，创建图片对象');
+                    // 创建新图片对象
+                    const newImage = {
+                        id: Date.now() + i,
+                        src: githubResult.url,
+                        title: fileTitle,
+                        category: category,
+                        date: new Date().toISOString().split('T')[0],
+                        alt: fileTitle,
+                        github: {
+                            path: githubResult.path,
+                            sha: githubResult.sha
+                        }
+                    };
+                    
+                    images.unshift(newImage);
+                    console.log(`图片${i+1}上传成功`);
+                } else {
+                    console.error(`图片${i+1}上传失败`);
+                    showNotification(`图片${i+1}上传失败`, 'error');
+                }
+            }
+            
+            // 保存图片数据
+            saveImages();
+            renderImages();
+            
+            // 隐藏上传模态框
+            hideUploadModal();
+            showNotification('图片上传成功！', 'success');
         }
         
-        // 保存图片数据
-        saveImages();
-        renderImages();
-        
-        // 重置按钮状态
-        uploadBtn.innerHTML = originalText;
-        uploadBtn.disabled = false;
-        
-        hideUploadModal();
-        showNotification('图片上传成功！', 'success');
+        console.log('上传流程完成，模态框已关闭');
     } catch (error) {
         console.error('上传过程中出错:', error);
+        showNotification(`上传失败: ${error.message}`, 'error');
+    } finally {
+        // 确保按钮状态总是被恢复
+        console.log('恢复上传按钮状态');
         uploadBtn.innerHTML = originalText;
         uploadBtn.disabled = false;
-        showNotification(`上传失败: ${error.message}`, 'error');
     }
 }
 
@@ -729,7 +955,7 @@ async function deleteImage(imageId) {
         }
     }
 }
-}
+
 
 // 加载更多图片（示例功能）
 function loadMoreImages() {
@@ -751,7 +977,36 @@ function loadMoreImages() {
 
 // 保存图片到localStorage
 function saveImages() {
-    localStorage.setItem('gallery-images', JSON.stringify(images));
+    try {
+        console.log('保存图片数据到localStorage');
+        localStorage.setItem('gallery-images', JSON.stringify(images));
+        console.log('保存成功，共保存', images.length, '张图片');
+        return true;
+    } catch (error) {
+        console.error('保存图片数据失败:', error);
+        // 如果是存储空间不足错误，尝试清理一些数据
+        if (error.name === 'QuotaExceededError') {
+            showNotification('存储空间不足，请删除一些图片后重试', 'error');
+        }
+        return false;
+    }
+}
+
+// 处理键盘事件
+function handleKeyboard(e) {
+    // ESC键关闭所有模态框
+    if (e.key === 'Escape') {
+        const modals = document.querySelectorAll('.modal.show');
+        modals.forEach(modal => {
+            modal.classList.remove('show');
+        });
+    }
+    
+    // Ctrl+U 打开上传模态框
+    if (e.ctrlKey && e.key === 'u') {
+        e.preventDefault();
+        showUploadModal();
+    }
 }
 
 // 获取通知图标
@@ -763,6 +1018,15 @@ function getNotificationIcon(type) {
         case 'info':
         default: return 'fa-info-circle';
     }
+}
+
+// 防抖函数
+function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+    };
 }
 
 // 显示通知

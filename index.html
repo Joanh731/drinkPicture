@@ -19,6 +19,10 @@
                     <i class="fas fa-upload"></i>
                     上传图片
                 </button>
+                <button class="nav-btn" onclick="showGitHubConfigModal()">
+                    <i class="fab fa-github"></i>
+                    GitHub配置
+                </button>
                 <button class="nav-btn" onclick="toggleView()">
                     <i class="fas fa-th" id="view-icon"></i>
                     <span id="view-text">网格视图</span>
@@ -135,7 +139,7 @@
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="hideUploadModal()">取消</button>
-                <button class="btn btn-primary" onclick="uploadImages()">上传</button>
+                <button class="btn btn-primary" id="upload-button">上传</button>
             </div>
         </div>
     </div>
